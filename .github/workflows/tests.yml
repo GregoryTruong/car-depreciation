@@ -20,5 +20,5 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       # Every module must at least import, including the ones the tests don't touch.
-      - run: python -c "import src.analyze, src.compare, src.download, src.predict, src.train"
+      - run: python -c "import src.analyze, src.compare, src.download, src.explain, src.predict, src.train"
       - run: pytest -q

@@ -5,6 +5,7 @@ Questions:
   2. Which models and brands hold their value best and worst?
   3. Do electric cars lose value faster than gas cars?
   4. Reality check: do the model's estimates match real dealer prices?
+  5. What moves a used car's price the most (Shapley values, see src/explain.py)?
 """
 
 import matplotlib
@@ -28,11 +29,13 @@ from src.depreciation import (
     value_curve,
     with_new_price,
 )
+from src.explain import chart_overall, overall_effects
 
 # Only rank models with enough listings to trust their curve.
 MIN_LISTINGS = 40
 # Electric and hybrid models have fewer listings, so the fuel comparison uses a lower bar.
 MIN_LISTINGS_FUEL = 15
+OVERALL_SAMPLE = 300  # cars used for the "what moves prices" chart
 EXAMPLES = [("Toyota", "Camry"), ("Honda", "CR-V"), ("Ford", "F150"),
             ("Jeep", "Wrangler"), ("Tesla", "Model Y"), ("Ford", "Mustang Mach-E")]
 
@@ -165,6 +168,8 @@ def main():
                          min_models=2)
     bodies = chart_groups(retention, "body", "body_styles.png", "Value kept by body style")
     dealer = reality_check(bundle)
+    drivers = overall_effects(bundle, listings, cars=OVERALL_SAMPLE)
+    chart_overall(drivers, FIGURES_DIR / "price_drivers.png")
 
     known = dealer[dealer["known_model"]]
     within_15 = (known["ratio"].sub(1).abs() <= 0.15).mean()
@@ -207,6 +212,14 @@ def main():
         "(1.00 would be a perfect match; above 1 means dealers ask more than market value)",
         f"- **{within_15:.0%}** of estimates were within 15% of the real asking price\n",
         "![Reality check](figures/reality_check.png)\n",
+        "## What moves a car's price the most\n",
+        f"Shapley values for **{OVERALL_SAMPLE}** random listings: how far each input moves "
+        "the estimate away from a typical car, on average, whether up or down.\n",
+        "| Input | Average effect on price |",
+        "|---|---|",
+        *[f"| {group} | {size:.0%} |" for group, size in drivers.items()],
+        "",
+        "![What moves prices](figures/price_drivers.png)\n",
     ]
     (REPORTS_DIR / "findings.md").write_text("\n".join(report))
 
@@ -218,6 +231,7 @@ def main():
     print("Body styles:\n", bodies.round(3).to_string())
     print(f"\nReality check: median dealer/estimate ratio {known['ratio'].median():.2f}, "
           f"{within_15:.0%} within 15% ({len(known)} cars)")
+    print("What moves prices:", ", ".join(f"{g} {v:.0%}" for g, v in drivers.items()))
     print(f"Saved charts to {FIGURES_DIR.relative_to(REPORTS_DIR.parent)} and reports/findings.md")
 
 
