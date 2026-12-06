@@ -41,6 +41,7 @@ GROUPS = {
     "Age": ["age"],
     "Mileage": ["mileage"],
 }
+GROUPS_COLUMNS = [column for columns in GROUPS.values() for column in columns]
 BACKGROUND_SIZE = 200  # how many real listings define the "typical car"
 
 
@@ -98,9 +99,15 @@ def explain_car(bundle: dict, car: dict, background: pd.DataFrame) -> pd.DataFra
 
     car = pd.Series(car)
     base, effects = shapley_values(predict_log, car, background[FEATURES], GROUPS)
+    # Show what the model actually saw: rare models and trims are grouped as "Other".
+    shown_as = {c: str(car[c]) if pd.notna(car[c]) else "Base" for c in GROUPS_COLUMNS}
+    if f"{car['make']} {car['model']}" not in bundle["known_models"]:
+        shown_as["model"] = "(rare model)"
+    if pd.notna(car["trim"]) and car["trim"] not in bundle["known_trims"]:
+        shown_as["trim"] = "Other (rare trim)"
     rows = []
     for group, effect in effects.items():
-        shown = " ".join(str(car[c]) if pd.notna(car[c]) else "Base" for c in GROUPS[group])
+        shown = " ".join(shown_as[c] for c in GROUPS[group])
         rows.append({"group": group, "value": shown, "log_effect": effect,
                      "percent": float(np.expm1(effect))})
     table = pd.DataFrame(rows).sort_values("log_effect", key=np.abs, ascending=False)
@@ -118,16 +125,17 @@ def overall_effects(bundle: dict, listings: pd.DataFrame, cars: int = 100,
                     background_size: int = 100) -> pd.Series:
     """How much each group moves prices on average, across a sample of real cars.
 
-    For each sampled car, the size of each group's effect (ignoring whether it raised
-    or lowered the price) is turned into a % change. The result is the average
-    of those, biggest first.
+    For each sampled car, takes the size of each group's effect as a % change in
+    price, ignoring whether it raised or lowered it (-30% and +30% both count as 30%).
+    The result is the average of those, biggest first. A smaller background than
+    explain_car's default keeps this quick, since it explains hundreds of cars.
     """
     background = background_sample(listings, background_size)
     sample = listings.sample(min(cars, len(listings)), random_state=7)
     sizes = []
     for _, car in sample[FEATURES].iterrows():
         table = explain_car(bundle, car.to_dict(), background)
-        sizes.append(dict(zip(table["group"], np.expm1(table["log_effect"].abs()))))
+        sizes.append(dict(zip(table["group"], table["percent"].abs())))
     return pd.DataFrame(sizes).mean().sort_values(ascending=False)
 
 
@@ -165,6 +173,7 @@ def main():
         describe_car,
         find_model,
         find_trim,
+        is_rare_model,
         load_data,
         miles_per_year,
         trim_label,
@@ -212,6 +221,13 @@ def main():
         print(f"  {row.group:<15} {value[:22]:<22} {row.percent:>+6.0%}  {bar(row.percent, scale)}")
     print("\nPercentages multiply rather than add: +20% and -10% together make +8%.")
     print("They come from Shapley values (the idea behind SHAP), computed exactly.")
+    print("The typical car mixes every age and mileage, so a car of average age can get a")
+    print("small boost: very old cars pull the typical value down more than new ones lift it.")
+    if is_rare_model(bundle, make, model):
+        print(f"\nNote: too few {make} {model} listings to learn it by name, so the model "
+              f"treats it as\na rare {make} model.")
+    print("\nThis is the model's raw estimate. src.predict smooths the curve over all ages, "
+          "so its\nvalue for the same age can differ by a few percent.")
 
 
 if __name__ == "__main__":
