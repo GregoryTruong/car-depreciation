@@ -8,9 +8,11 @@ from src.compare import cheaper, save_chart
 from src.depreciation import parse_car
 
 LISTINGS = pd.DataFrame({
-    "make": ["Toyota", "Toyota", "Land Rover", "Land Rover", "Jeep", "Jeep"],
-    "model": ["RAV4", "RAV4", "Range Rover", "Range Rover Sport", "Wrangler", "Wrangler"],
-    "trim": ["XLE", None, "HSE", "SE", "Unlimited Sport", "Rubicon"],
+    "make": ["Toyota", "Toyota", "Land Rover", "Land Rover", "Jeep", "Jeep",
+             "Hyundai", "Hyundai"],
+    "model": ["RAV4", "RAV4", "Range Rover", "Range Rover Sport", "Wrangler", "Wrangler",
+              "Elantra", "Elantra N"],
+    "trim": ["XLE", None, "HSE", "SE", "Unlimited Sport", "Rubicon", "N Line", None],
 })
 
 
@@ -23,6 +25,9 @@ LISTINGS = pd.DataFrame({
     ("Land Rover Range Rover Sport", ("Land Rover", "Range Rover Sport", None, False)),
     ("Land Rover Range Rover Sport SE", ("Land Rover", "Range Rover Sport", "SE", True)),
     ("Jeep Wrangler Unlimited Sport", ("Jeep", "Wrangler", "Unlimited Sport", True)),
+    ("Hyundai Elantra N", ("Hyundai", "Elantra N", None, False)),
+    # "Elantra N" has no trim "Line", so it falls back to "Elantra" with trim "N Line".
+    ("Hyundai Elantra N Line", ("Hyundai", "Elantra", "N Line", True)),
 ])
 def test_parse_car_splits_make_model_and_trim(text, expected):
     assert parse_car(LISTINGS, text) == expected
