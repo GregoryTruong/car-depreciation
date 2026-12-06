@@ -45,7 +45,12 @@ def prepare_features(cars: pd.DataFrame, known_models: set[str],
     return features
 
 
-def build_model() -> TransformedTargetRegressor:
+# The price range covers the middle 80% of what similar cars are worth:
+# 10% of similar cars are worth less than the low end, 10% more than the high end.
+RANGE_QUANTILES = (0.1, 0.9)
+
+
+def build_model(quantile: float | None = None) -> TransformedTargetRegressor:
     """Gradient boosting: hundreds of small decision trees, each fixing the last one's mistakes.
 
     Two choices worth knowing:
@@ -54,6 +59,9 @@ def build_model() -> TransformedTargetRegressor:
     - Monotonic constraints force the value to go DOWN as age and mileage go up.
       Without them, random noise could make a 6-year-old car "worth more" than
       a 5-year-old one, which would break the depreciation curves.
+
+    Pass `quantile` (e.g. 0.1) to predict that percentile of value instead of the
+    typical value. Two of these give the low and high end of a price range.
     """
     encoder = ColumnTransformer(
         [("categories", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1,
@@ -64,7 +72,9 @@ def build_model() -> TransformedTargetRegressor:
     # 0 = no constraint, -1 = value must decrease as this feature increases
     monotonic = [0] * len(CATEGORICAL) + [-1, -1]
 
+    loss = {"loss": "quantile", "quantile": quantile} if quantile is not None else {}
     booster = HistGradientBoostingRegressor(
+        **loss,
         categorical_features=is_category,
         monotonic_cst=monotonic,
         max_iter=600,
