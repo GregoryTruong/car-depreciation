@@ -125,6 +125,47 @@ Options: `--trim Limited` (a specific trim, default is the most common one; `--t
 for listings without a named trim),
 `--hold 5` (years you'll keep it), `--miles 15000` (miles you drive per year).
 
+### Compare two cars
+
+```bash
+python -m src.compare "Toyota RAV4" "Honda CR-V" --hold 5 --chart compare.png
+```
+```
+10,293 miles/year
+
+  A  Toyota RAV4 XLE  SUV, AWD/4WD, Gas  (101 listings of this trim, 244 total)  new: $47,856 (estimated)
+  B  Honda CR-V EX-L  SUV, AWD/4WD, Gas  (94 listings of this trim, 282 total)  new: $38,750
+  Estimated new prices assume the typical 20% first-year drop, so 'bought new'
+  costs are less exact than the used-car numbers.
+
+ Age                         A                         B
+   0         $  47,856 (100%)          $  38,750 (100%)
+   1         $  38,521 ( 80%)          $  37,200 ( 96%)
+   2         $  35,312 ( 74%)*         $  34,258 ( 88%)
+   3         $  32,371 ( 68%)          $  31,548 ( 81%)
+   ...
+   5         $  27,202 ( 57%)          $  26,755 ( 69%)
+   6         $  24,936 ( 52%)          $  24,639 ( 64%)*
+   ...
+* = sweet spot (best age to buy)
+
+Average value lost per year, keeping it 5 years:
+  Bought new:        Toyota RAV4 XLE $4,131   Honda CR-V EX-L $2,399
+    Honda CR-V EX-L loses $1,732/yr less than the Toyota RAV4 XLE.
+  Bought used:       Toyota RAV4 XLE $2,491 (2 years old)   Honda CR-V EX-L $1,807 (5 years old)
+    Honda CR-V EX-L loses $684/yr less than the Toyota RAV4 XLE.
+    The curve stops at 10 years, so the Honda CR-V EX-L is bought 5 years old instead of at its sweet spot (6 years old).
+
+Value kept from year 1 to year 5:  Toyota RAV4 XLE 71%   Honda CR-V EX-L 72%
+```
+
+![RAV4 vs CR-V](reports/figures/compare_rav4_crv.png)
+
+Each car is written as "Make Model", with an optional trim at the end: `"Ford F150 Raptor"`,
+`"Land Rover Range Rover Sport"`, `"Toyota RAV4 base"`. `--chart` saves both curves with
+their likely ranges. The RAV4 XLE had no new listings, so its new price is estimated (the
+tool says so). That's why it looks like it loses more in year one.
+
 ## Run the pipeline
 
 Needs Python 3.11 or newer.
@@ -153,6 +194,7 @@ src/
   depreciation.py  Value curves, sweet spot and cost-of-ownership math
   analyze.py       Step 4: rankings, charts and the findings report
   predict.py       Command-line tool for one car
+  compare.py       Command-line tool for two cars side by side
 tests/             Tests for the cleaning rules and depreciation math
 reports/           Charts, findings and accuracy metrics (generated)
 ```
