@@ -75,9 +75,14 @@ value. Models like this tend to make ranges too narrow, so a quarter of the trai
 held back to measure that and stretch the range to match ("conformal" calibration).
 
 Checked on the 3,294 unseen test cars, **81.5%** landed inside their range (the goal is 80%).
-A typical range is about 24% of the car's value wide, for example $33k to $38k for a
-2-year-old RAV4 XLE. Ranges are wider where the model is less sure: models with fewer than
-10 listings, and cheap older cars, where condition matters more.
+A typical range is about 24% of the car's value wide, for example $33k to $39k for a
+2-year-old RAV4 XLE. Ranges are wider, and a little less reliable (about 77% coverage), for
+cheap older cars, where condition matters more.
+
+In the year-by-year table the range is smoothed like the value, so it never jumps up as the
+car ages. Models with fewer than 10 listings get no range at all: they're grouped together
+as "Other", so their range would come from all rare cars mixed together and be too wide to
+help.
 
 ### Reality check on a second dataset
 
@@ -105,11 +110,11 @@ Most common trim shown. Others: LE, XLE Premium, Limited, XSE, SE  (use --trim)
 
  Age     Miles      Value       Likely range  % of new  Lost that year
    0         0  $  47,856                         100%
-   1    10,293  $  38,521    $36.1k - $40.5k       80%          $9,335
-   2    20,585  $  35,312    $33.3k - $38.3k       74%          $3,209  <- sweet spot
-   3    30,878  $  32,371    $30.5k - $34.3k       68%          $2,942
+   1    10,293  $  38,521    $36.5k - $42.0k       80%          $9,335
+   2    20,585  $  35,312    $33.4k - $38.6k       74%          $3,209  <- sweet spot
+   3    30,878  $  32,371    $30.6k - $35.4k       68%          $2,942
    ...
-Likely range: 8 in 10 similar cars are worth an amount in this range.
+Likely range: about 8 in 10 similar cars are worth an amount in this range.
 
 Keeping it 3 years, average value lost per year:
   Buy new:            $5,162/yr
