@@ -59,3 +59,19 @@ Tested on **672** cars from a different source (Marketcheck dealer listings). Fo
 - **54%** of estimates were within 15% of the real asking price
 
 ![Reality check](figures/reality_check.png)
+
+## What moves a car's price the most
+
+Shapley values for **300** random listings: how far each input moves the estimate away from a typical car, on average, whether up or down.
+
+| Input | Average effect on price |
+|---|---|
+| Make and model | 29% |
+| Age | 26% |
+| Mileage | 23% |
+| Trim | 8% |
+| Drivetrain | 5% |
+| Body style | 1% |
+| Fuel type | 1% |
+
+![What moves prices](figures/price_drivers.png)
