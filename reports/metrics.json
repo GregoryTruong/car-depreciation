@@ -24,6 +24,12 @@
       "within_kbb_range_percent": 47.3
     }
   ],
+  "price_range": {
+    "widening_factor": 1.026,
+    "target_coverage_percent": 80,
+    "coverage_percent": 81.5,
+    "median_width_percent": 24.0
+  },
   "feature_importance": {
     "model": 0.5933,
     "age": 0.3208,
