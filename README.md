@@ -66,6 +66,19 @@ Design choices:
 model matters most, then age and mileage, then trim, with make, drivetrain, fuel and body
 much smaller.
 
+### Price ranges
+
+A single number hides how much prices vary, so every value also comes with a **likely
+range**: the middle 80% of what similar cars are worth. Two extra gradient boosting models
+predict the low end (10th percentile) and high end (90th percentile) instead of the typical
+value. Models like this tend to make ranges too narrow, so a quarter of the training cars is
+held back to measure that and stretch the range to match ("conformal" calibration).
+
+Checked on the 3,294 unseen test cars, **81.5%** landed inside their range (the goal is 80%).
+A typical range is about 24% of the car's value wide, for example $33k to $38k for a
+2-year-old RAV4 XLE. Ranges are wider where the model is less sure: models with fewer than
+10 listings, and cheap older cars, where condition matters more.
+
 ### Reality check on a second dataset
 
 The model was also tested against **real dealer asking prices** from a separate source
@@ -90,12 +103,14 @@ Toyota RAV4 XLE  (SUV, AWD/4WD, Gas)
 Based on 244 listings, 101 of them this trim, 10,293 miles/year
 Most common trim shown. Others: LE, XLE Premium, Limited, XSE, SE  (use --trim)
 
- Age     Miles      Value  % of new  Lost that year
-   0         0  $  47,856      100%
-   1    10,293  $  38,521       80%          $9,335
-   2    20,585  $  35,312       74%          $3,209  <- sweet spot
-   3    30,878  $  32,371       68%          $2,942
+ Age     Miles      Value       Likely range  % of new  Lost that year
+   0         0  $  47,856                         100%
+   1    10,293  $  38,521    $36.1k - $40.5k       80%          $9,335
+   2    20,585  $  35,312    $33.3k - $38.3k       74%          $3,209  <- sweet spot
+   3    30,878  $  32,371    $30.5k - $34.3k       68%          $2,942
    ...
+Likely range: 8 in 10 similar cars are worth an amount in this range.
+
 Keeping it 3 years, average value lost per year:
   Buy new:            $5,162/yr
   Buy 2 years old:    $2,703/yr  (saves $2,458/yr)

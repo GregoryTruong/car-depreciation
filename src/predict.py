@@ -73,12 +73,19 @@ def main():
         print(f"Most common trim shown. Others: {others}  (use --trim)")
     print(f"New price: ${new_price:,.0f}  ({source})\n")
 
-    print(f"{'Age':>4}  {'Miles':>8}  {'Value':>9}  {'% of new':>8}  {'Lost that year':>14}")
+    ranges = curve.set_index("age")
+    print(f"{'Age':>4}  {'Miles':>8}  {'Value':>9}  {'Likely range':>17}  {'% of new':>8}  "
+          f"{'Lost that year':>14}")
     for age, value in values.items():
         miles = age * yearly_miles
         lost = "" if age == 0 else f"${values[age - 1] - value:,.0f}"
+        likely = "" if age == 0 else (f"${ranges.at[age, 'low'] / 1000:,.1f}k - "
+                                      f"${ranges.at[age, 'high'] / 1000:,.1f}k")
         marker = "  <- sweet spot" if age == spot else ""
-        print(f"{age:>4}  {miles:>8,.0f}  ${value:>8,.0f}  {value / new_price:>8.0%}  {lost:>14}{marker}")
+        share = value / new_price
+        print(f"{age:>4}  {miles:>8,.0f}  ${value:>8,.0f}  {likely:>17}  {share:>8.0%}  "
+              f"{lost:>14}{marker}")
+    print("Likely range: 8 in 10 similar cars are worth an amount in this range.")
 
     cost_new = ownership_cost(values, 0, hold)
     cost_spot = ownership_cost(values, spot, hold)

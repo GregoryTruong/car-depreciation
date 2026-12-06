@@ -16,8 +16,8 @@ AGES = range(1, MAX_AGE + 1)  # 1 to 10 years old (age 0 is the new price)
 def load_data():
     """Load the cleaned listings, the new-car prices and the trained model."""
     bundle = joblib.load(MODEL_FILE)
-    if "known_trims" not in bundle:
-        raise SystemExit("The saved model is from before trim was added. "
+    if "known_trims" not in bundle or "low_model" not in bundle:
+        raise SystemExit("The saved model is from an older version of this project. "
                          "Rebuild it with:  python -m src.clean && python -m src.train")
     return pd.read_parquet(LISTINGS_FILE), pd.read_parquet(NEW_PRICES_FILE), bundle
 
@@ -26,6 +26,14 @@ def predict_values(bundle: dict, cars: pd.DataFrame):
     """The trained model's estimated market value for each car."""
     features = prepare_features(cars, bundle["known_models"], bundle["known_trims"])
     return bundle["model"].predict(features)
+
+
+def predict_range(bundle: dict, cars: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+    """Low and high end of what each car is likely worth (the middle 80% of similar cars)."""
+    features = prepare_features(cars, bundle["known_models"], bundle["known_trims"])
+    widen = bundle["range_widening"]
+    return (bundle["low_model"].predict(features) / widen,
+            bundle["high_model"].predict(features) * widen)
 
 
 def miles_per_year(listings: pd.DataFrame) -> float:
@@ -115,12 +123,19 @@ def value_curve(bundle: dict, specs: dict, yearly_miles: float) -> pd.DataFrame:
     The raw predictions are a bit bumpy (one year can randomly look steeper than
     the next), so we also fit a smooth curve through them: a straight line on
     log(value), which means "loses roughly the same percentage every year".
+
+    `low` and `high` are the likely price range around the smooth value: the same
+    percentages below and above it as the range models give for that age.
     """
     rows = pd.DataFrame([{**specs, "age": age, "mileage": age * yearly_miles} for age in AGES])
     rows["predicted"] = predict_values(bundle, rows)
     slope, intercept = np.polyfit(rows["age"], np.log(rows["predicted"]), deg=1)
     rows["value"] = np.exp(intercept + slope * rows["age"])
-    return rows[["age", "mileage", "predicted", "value"]]
+    low, high = predict_range(bundle, rows)
+    # min/max guard against the rare case where a range model lands on the wrong side.
+    rows["low"] = rows["value"] * np.minimum(low / rows["predicted"], 1)
+    rows["high"] = rows["value"] * np.maximum(high / rows["predicted"], 1)
+    return rows[["age", "mileage", "predicted", "value", "low", "high"]]
 
 
 def typical_first_year_value(listings: pd.DataFrame, new_prices: pd.DataFrame) -> float:
