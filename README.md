@@ -125,6 +125,31 @@ Options: `--trim Limited` (a specific trim, default is the most common one; `--t
 for listings without a named trim),
 `--hold 5` (years you'll keep it), `--miles 15000` (miles you drive per year).
 
+### Compare two cars
+
+```bash
+python -m src.compare "Toyota RAV4" "Honda CR-V" --hold 5 --chart compare.png
+```
+```
+ Age           Toyota RAV4 XLE           Honda CR-V EX-L
+   0         $  47,856 (100%)          $  38,750 (100%)
+   1         $  38,521 ( 80%)          $  37,200 ( 96%)
+   2         $  35,312 ( 74%)*         $  34,258 ( 88%)
+   ...
+Average value lost per year, keeping it 5 years:
+  Bought new:        Toyota RAV4 XLE $4,131   Honda CR-V EX-L $2,399
+    Honda CR-V EX-L loses $1,732/yr less than the Toyota RAV4 XLE.
+  At sweet spot:     Toyota RAV4 XLE $2,491 (2 years old)   Honda CR-V EX-L $1,807 (5 years old)
+    Honda CR-V EX-L loses $684/yr less than the Toyota RAV4 XLE.
+```
+
+![RAV4 vs CR-V](reports/figures/compare_rav4_crv.png)
+
+Each car is written as "Make Model", with an optional trim at the end: `"Ford F150 Raptor"`,
+`"Land Rover Range Rover Sport"`, `"Toyota RAV4 base"`. `--chart` saves both curves with
+their likely ranges. The RAV4 XLE had no new listings, so its new price is estimated (the
+tool says so). That's why it looks like it loses more in year one.
+
 ## Run the pipeline
 
 Needs Python 3.11 or newer.
@@ -153,6 +178,7 @@ src/
   depreciation.py  Value curves, sweet spot and cost-of-ownership math
   analyze.py       Step 4: rankings, charts and the findings report
   predict.py       Command-line tool for one car
+  compare.py       Command-line tool for two cars side by side
 tests/             Tests for the cleaning rules and depreciation math
 reports/           Charts, findings and accuracy metrics (generated)
 ```

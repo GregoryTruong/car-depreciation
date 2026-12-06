@@ -10,20 +10,16 @@ import argparse
 
 from src.depreciation import (
     MAX_AGE,
+    describe_car,
     find_model,
     find_trim,
     is_rare_model,
     load_data,
     miles_per_year,
-    new_price_for,
     ownership_cost,
-    sweet_spot,
     trim_label,
     trims_for,
-    typical_first_year_value,
     typical_specs,
-    value_curve,
-    with_new_price,
 )
 
 
@@ -55,11 +51,9 @@ def main():
     yearly_miles = args.miles if args.miles is not None else miles_per_year(listings)
     specs = (typical_specs(listings, make, model, trim) if args.trim is not None
              else typical_specs(listings, make, model))
-    curve = value_curve(bundle, specs, yearly_miles)
-    new_price, source = new_price_for(new_prices, curve, specs,
-                                      typical_first_year_value(listings, new_prices))
-    values = with_new_price(curve, new_price)
-    spot = sweet_spot(values)
+    car = describe_car(listings, new_prices, bundle, specs, yearly_miles)
+    curve, values, spot = car["curve"], car["values"], car["sweet_spot"]
+    new_price, source = car["new_price"], car["price_source"]
     hold = min(args.hold, MAX_AGE - spot)  # the curve only goes to MAX_AGE years
     n_listings = ((listings["make"] == make) & (listings["model"] == model)).sum()
     trims = trims_for(listings, make, model)

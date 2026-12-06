@@ -205,6 +205,48 @@ def sweet_spot(values_by_age: pd.Series) -> int:
     return int(ages[1])
 
 
+def parse_car(listings: pd.DataFrame, text: str) -> tuple[str, str, str | None, bool]:
+    """Split "Toyota RAV4 XLE" or "Land Rover Defender" into (make, model, trim, trim_given).
+
+    Makes and models can have spaces ("Land Rover", "Grand Cherokee"), so every way of
+    splitting the words is tried against the data, preferring the longest model name.
+    Anything after the model is the trim ("base" = no listed trim). Raises ValueError
+    with suggestions if nothing matches.
+    """
+    words = text.split()
+    if len(words) < 2:
+        raise ValueError(f'"{text}" needs a make and a model, e.g. "Toyota RAV4"')
+    names = listings[["make", "model"]].drop_duplicates()
+    makes = set(names["make"].str.lower())
+    for i in range(1, len(words)):
+        make_text = " ".join(words[:i])
+        if make_text.lower() not in makes:
+            continue
+        for j in range(len(words), i, -1):  # longest model name first
+            model_text, trim_text = " ".join(words[i:j]), " ".join(words[j:])
+            try:
+                make, model = find_model(listings, make_text, model_text)
+            except ValueError:
+                continue
+            if not trim_text:
+                return make, model, None, False
+            return make, model, find_trim(listings, make, model, trim_text), True
+    # Nothing matched: let find_model explain, using the first word as the make.
+    find_model(listings, words[0], " ".join(words[1:]))
+    raise ValueError(f"No listings for {text}.")  # pragma: no cover (find_model raises)
+
+
+def describe_car(listings: pd.DataFrame, new_prices: pd.DataFrame, bundle: dict,
+                 specs: dict, yearly_miles: float) -> dict:
+    """Everything the tools show about one car: its curve, new price and sweet spot."""
+    curve = value_curve(bundle, specs, yearly_miles)
+    new_price, source = new_price_for(new_prices, curve, specs,
+                                      typical_first_year_value(listings, new_prices))
+    values = with_new_price(curve, new_price)
+    return {"specs": specs, "curve": curve, "new_price": new_price, "price_source": source,
+            "values": values, "sweet_spot": sweet_spot(values)}
+
+
 def ownership_cost(values_by_age: pd.Series, buy_age: int, years: int) -> float:
     """Average value lost per year if you buy at `buy_age` (0 = new) and sell `years` later."""
     return (values_by_age[buy_age] - values_by_age[buy_age + years]) / years
