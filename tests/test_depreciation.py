@@ -12,6 +12,7 @@ from src.depreciation import (
     MAX_AGE,
     find_model,
     find_trim,
+    is_rare_model,
     miles_per_year,
     new_price_for,
     typical_first_year_value,
@@ -126,10 +127,30 @@ def test_price_range_widening_stretches_both_ends():
 
 
 def test_price_range_always_contains_the_value():
-    # A range model that lands on the wrong side (low above the value) is clamped.
+    # Range models on the wrong side (low above the value) still give a real range.
     bundle = {**BUNDLE, "low_model": FakeModel(1.05), "high_model": FakeModel(0.95)}
     curve = value_curve(bundle, typical_specs(LISTINGS, "Toyota", "RAV4"), 12_000)
-    assert (curve["low"] <= curve["value"]).all() and (curve["high"] >= curve["value"]).all()
+    assert (curve["low"] < curve["value"]).all() and (curve["high"] > curve["value"]).all()
+
+
+class BumpyModel(FakeModel):
+    """Like FakeModel, but every other year jumps 15% up or down."""
+
+    def predict(self, features: pd.DataFrame) -> np.ndarray:
+        bump = np.where(features["age"].to_numpy() % 2 == 0, 1.15, 0.85)
+        return super().predict(features) * bump
+
+
+def test_price_range_never_goes_up_with_age_even_when_range_models_are_bumpy():
+    bundle = {**BUNDLE, "low_model": BumpyModel(0.9), "high_model": BumpyModel(1.2)}
+    curve = value_curve(bundle, typical_specs(LISTINGS, "Toyota", "RAV4"), 12_000)
+    assert curve["low"].is_monotonic_decreasing and curve["high"].is_monotonic_decreasing
+    assert (curve["low"] < curve["value"]).all() and (curve["high"] > curve["value"]).all()
+
+
+def test_models_learned_by_name_are_not_rare():
+    assert not is_rare_model(BUNDLE, "Toyota", "RAV4")
+    assert is_rare_model(BUNDLE, "Honda", "Civic")  # grouped as "Other" in this fake bundle
 
 
 def test_value_curve_smoothing_keeps_a_steady_percentage_decline():

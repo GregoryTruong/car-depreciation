@@ -124,18 +124,37 @@ def value_curve(bundle: dict, specs: dict, yearly_miles: float) -> pd.DataFrame:
     the next), so we also fit a smooth curve through them: a straight line on
     log(value), which means "loses roughly the same percentage every year".
 
-    `low` and `high` are the likely price range around the smooth value: the same
-    percentages below and above it as the range models give for that age.
+    `low` and `high` are the likely price range around the smooth value. The range
+    models are bumpy too, so the range's width is smoothed the same way (a straight
+    line by age) and placed around the value with the same lean (more room below
+    or above) the range models give on average. Both ends then fall with age.
     """
     rows = pd.DataFrame([{**specs, "age": age, "mileage": age * yearly_miles} for age in AGES])
     rows["predicted"] = predict_values(bundle, rows)
     slope, intercept = np.polyfit(rows["age"], np.log(rows["predicted"]), deg=1)
     rows["value"] = np.exp(intercept + slope * rows["age"])
     low, high = predict_range(bundle, rows)
-    # min/max guard against the rare case where a range model lands on the wrong side.
-    rows["low"] = rows["value"] * np.minimum(low / rows["predicted"], 1)
-    rows["high"] = rows["value"] * np.maximum(high / rows["predicted"], 1)
+    # Range width (in log terms, i.e. percent), smoothed as a straight line by age.
+    log_width = np.log(np.maximum(high, low * 1.01) / low)
+    width_slope, width_intercept = np.polyfit(rows["age"], log_width, deg=1)
+    width = np.maximum(width_intercept + width_slope * rows["age"], np.log(1.04))
+    # How much of the width sits below the value (0.5 = centered), averaged over all
+    # ages and kept between a quarter and three quarters, so neither end sits on the value.
+    below = np.log(rows["predicted"] / low) / log_width
+    share_below = float(np.clip(below.mean(), 0.25, 0.75))
+    # An older car's range can't end higher than a younger one's.
+    rows["low"] = np.minimum.accumulate(rows["value"] * np.exp(-share_below * width))
+    rows["high"] = np.minimum.accumulate(rows["value"] * np.exp((1 - share_below) * width))
     return rows[["age", "mileage", "predicted", "value", "low", "high"]]
+
+
+def is_rare_model(bundle: dict, make: str, model: str) -> bool:
+    """True if the model had too few listings to be learned by name (it's grouped as "Other").
+
+    Its value still works, but its price range comes from all rare cars mixed together,
+    so it's too wide to be useful.
+    """
+    return f"{make} {model}" not in bundle["known_models"]
 
 
 def typical_first_year_value(listings: pd.DataFrame, new_prices: pd.DataFrame) -> float:

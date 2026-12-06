@@ -95,10 +95,12 @@ def test_ownership_cost_is_value_lost_per_year():
     assert ownership_cost(values, buy_age=2, years=2) == 3_000
 
 
-def test_range_widening_is_1_when_the_range_already_covers_enough():
-    # Every car is inside its range, so nothing needs widening (factor <= 1).
+def test_range_widening_shrinks_a_range_that_is_wider_than_needed():
+    # Every car is worth exactly 100, well inside 90-110, so the range can shrink:
+    # dividing 90 by the factor (or multiplying 110) by 100/110 gives 99-100.
     low, high = np.array([90.0] * 10), np.array([110.0] * 10)
-    assert range_widening(low, high, pd.Series([100.0] * 10), coverage=0.8) <= 1
+    widen = range_widening(low, high, pd.Series([100.0] * 10), coverage=0.8)
+    assert widen == pytest.approx(100 / 110)
 
 
 def test_range_widening_stretches_a_range_that_misses_too_many_cars():

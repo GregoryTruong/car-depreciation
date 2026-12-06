@@ -103,7 +103,7 @@ def main():
 
     # Price range: two more models predict the low (10th percentile) and high (90th)
     # value. Quantile models tend to make ranges too narrow, so a quarter of the
-    # training cars is held back to measure how much to widen them (see widen_range).
+    # training cars is held back to measure how much to widen them (see range_widening).
     # If the range is honest, about 80% of unseen cars land inside it.
     low_q, high_q = RANGE_QUANTILES
     X_fit, X_calib, y_fit, y_calib = train_test_split(X_train, y_train, test_size=0.25,
