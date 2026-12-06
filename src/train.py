@@ -26,6 +26,7 @@ from src.config import LISTINGS_FILE, METRICS_FILE, MODEL_FILE, MODELS_DIR, REPO
 from src.features import (
     CATEGORICAL,
     NUMERIC,
+    RANGE_QUANTILES,
     build_model,
     most_common_models,
     most_common_trims,
@@ -44,6 +45,21 @@ def score(name: str, actual: pd.Series, predicted: np.ndarray, test: pd.DataFram
         "r2": round(r2_score(actual, predicted), 3),
         "within_kbb_range_percent": round(100 * float(within_kbb_range.mean()), 1),
     }
+
+
+def range_widening(low: np.ndarray, high: np.ndarray, actual: pd.Series,
+                   coverage: float) -> float:
+    """How much to stretch the price range so it really covers `coverage` of cars.
+
+    For each held-back car, measure how far outside the range it fell (in log terms,
+    so it's a percentage; negative if inside). The range is then widened by the amount
+    that would have caught `coverage` of them. This is "conformal" calibration.
+    Returns a factor: low / factor and high * factor.
+    """
+    log_actual = np.log(actual.to_numpy())
+    miss = np.maximum(np.log(low) - log_actual, log_actual - np.log(high))
+    level = min(1.0, coverage * (1 + 1 / len(miss)))
+    return float(np.exp(np.quantile(miss, level)))
 
 
 def linear_baseline() -> TransformedTargetRegressor:
@@ -85,6 +101,30 @@ def main():
     table.columns = ["Avg error ($)", "Median error (%)", "R²", "Inside KBB range (%)"]
     print(table.to_string(), "\n")
 
+    # Price range: two more models predict the low (10th percentile) and high (90th)
+    # value. Quantile models tend to make ranges too narrow, so a quarter of the
+    # training cars is held back to measure how much to widen them (see range_widening).
+    # If the range is honest, about 80% of unseen cars land inside it.
+    low_q, high_q = RANGE_QUANTILES
+    X_fit, X_calib, y_fit, y_calib = train_test_split(X_train, y_train, test_size=0.25,
+                                                      random_state=42)
+    low_model = build_model(low_q).fit(X_fit, y_fit)
+    high_model = build_model(high_q).fit(X_fit, y_fit)
+    widen = range_widening(low_model.predict(X_calib), high_model.predict(X_calib), y_calib,
+                           coverage=high_q - low_q)
+    low = low_model.predict(X_test) / widen
+    high = high_model.predict(X_test) * widen
+    price_range = {
+        "widening_factor": round(widen, 3),
+        "target_coverage_percent": round(100 * (high_q - low_q)),
+        "coverage_percent": round(100 * float(((y_test >= low) & (y_test <= high)).mean()), 1),
+        "median_width_percent": round(
+            100 * float(np.median((high - low) / model.predict(X_test))), 1),
+    }
+    print(f"Price range: {price_range['coverage_percent']}% of unseen cars fall inside it "
+          f"(aiming for {price_range['target_coverage_percent']}%); typical width is "
+          f"{price_range['median_width_percent']}% of the car's value\n")
+
     # Which inputs matter most? Shuffle one column at a time and see how much worse
     # the model gets. A big drop means the model relies on that column.
     sample = X_test.sample(2000, random_state=42)
@@ -96,16 +136,22 @@ def main():
         print(f"  {feature:<11} {drop:.3f}")
 
     # Retrain on ALL the data for the final model now that we know it works.
-    final_model = build_model().fit(X, y)
     MODELS_DIR.mkdir(exist_ok=True)
-    joblib.dump({"model": final_model, "known_models": known_models,
-                 "known_trims": known_trims}, MODEL_FILE)
+    joblib.dump({
+        "model": build_model().fit(X, y),
+        "low_model": build_model(low_q).fit(X, y),
+        "high_model": build_model(high_q).fit(X, y),
+        "range_widening": widen,
+        "known_models": known_models,
+        "known_trims": known_trims,
+    }, MODEL_FILE)
 
     REPORTS_DIR.mkdir(exist_ok=True)
     METRICS_FILE.write_text(json.dumps({
         "train_size": len(X_train),
         "test_size": len(X_test),
         "results": results,
+        "price_range": price_range,
         "feature_importance": {f: round(float(d), 4) for f, d in ranked},
     }, indent=2))
     print(f"\nSaved model to {MODEL_FILE.relative_to(MODEL_FILE.parents[1])}")

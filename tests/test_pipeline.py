@@ -1,11 +1,13 @@
 """Tests for the cleaning rules and depreciation math, using small made-up examples."""
 
+import numpy as np
 import pandas as pd
 import pytest
 
 from src.clean import car_age, remove_bad_rows, simplify_drivetrain, simplify_fuel, simplify_trim
 from src.depreciation import ownership_cost, sweet_spot
 from src.features import prepare_features
+from src.train import range_widening
 
 
 def test_car_age_treats_next_years_models_as_new():
@@ -91,3 +93,19 @@ def test_ownership_cost_is_value_lost_per_year():
     values = pd.Series([40_000, 32_000, 28_000, 25_000, 22_000])
     assert ownership_cost(values, buy_age=0, years=2) == 6_000
     assert ownership_cost(values, buy_age=2, years=2) == 3_000
+
+
+def test_range_widening_shrinks_a_range_that_is_wider_than_needed():
+    # Every car is worth exactly 100, well inside 90-110, so the range can shrink:
+    # dividing 90 by the factor (or multiplying 110) by 100/110 gives 99-100.
+    low, high = np.array([90.0] * 10), np.array([110.0] * 10)
+    widen = range_widening(low, high, pd.Series([100.0] * 10), coverage=0.8)
+    assert widen == pytest.approx(100 / 110)
+
+
+def test_range_widening_stretches_a_range_that_misses_too_many_cars():
+    # Half the cars are 20% above the range's high end, so it must grow to catch 80%.
+    low, high = np.array([90.0] * 10), np.array([110.0] * 10)
+    actual = pd.Series([100.0] * 5 + [132.0] * 5)
+    widen = range_widening(low, high, actual, coverage=0.8)
+    assert widen == pytest.approx(132 / 110)
