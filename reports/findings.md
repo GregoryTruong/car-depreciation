@@ -66,9 +66,9 @@ Shapley values for **300** random listings: how far each input moves the estimat
 
 | Input | Average effect on price |
 |---|---|
-| Make and model | 29% |
-| Age | 26% |
-| Mileage | 23% |
+| Make and model | 24% |
+| Age | 21% |
+| Mileage | 19% |
 | Trim | 8% |
 | Drivetrain | 5% |
 | Body style | 1% |

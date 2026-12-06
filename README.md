@@ -25,7 +25,7 @@ command-line tool to look up any car.
   value from year 1 to year 5. **Luxury SUVs lose the most**: a Porsche Cayenne keeps 46%
   and a BMW X5 47%.
 - **The car you pick matters more than how old it is.** Across 300 random listings, make
-  and model move a price by 29% on average, age by 26% and mileage by 23%. Trim adds
+  and model move a price by 24% on average, age by 21% and mileage by 19%. Trim adds
   8%, and body style and fuel type barely matter once the model is known (see
   [why a car is worth what it's worth](#why-is-a-car-worth-what-its-worth)).
 - **Electric cars depreciate a little faster than gas cars** (60% vs. 62% kept from year 1
@@ -191,7 +191,8 @@ A typical car in the data is worth $25,505. What moves this one from there:
 ```
 
 This splits one estimate into the part each input is responsible for. It starts from a
-"typical car" (the model's average estimate over 200 real listings), then hands the model
+"typical car" (the model's estimate averaged over 200 real listings, on the log scale it
+predicts in), then hands the model
 this car's details one at a time and watches the estimate move. The order changes how much
 each detail seems to matter, so every order is tried and averaged. These are
 [Shapley values](https://en.wikipedia.org/wiki/Shapley_value), the idea behind the SHAP
@@ -201,14 +202,17 @@ computed exactly instead of approximated, and they always add up to the estimate
 Being 5 years old slightly *raises* the Versa's value. The typical car is an average over
 listings from brand new to 15+ years old, and the old, high-mileage ones pull that
 average down more than the new ones pull it up.
-A Porsche 911 Carrera at the same age gets +118% from its model and +32% from its trim.
+A Chevrolet Corvette Stingray at the same age gets +66% from its model and +16% from its trim.
 
-Done for 300 random listings, the size of each effect shows what moves prices overall:
+Done for 300 random listings (against a smaller 100-listing typical car, to keep it quick),
+the average size of each effect, up or down, shows what moves prices overall:
 
 ![What moves prices](reports/figures/price_drivers.png)
 
 Options: `--age 3`, `--miles 40000`, `--trim Limited`. Make and model count as one input,
-since the model name already says the make.
+since the model name already says the make. Models and trims with too few listings are
+learned as "Other", and the output says so. The estimate is the model's raw number, so it
+can differ by a few percent from `src.predict`, which smooths the whole curve.
 
 I wrote the Shapley code myself instead of using the `shap` package: its tree explainer
 didn't add up to the model's own predictions for this model's categorical inputs (off by

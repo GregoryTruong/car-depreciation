@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.explain import GROUPS, bar, explain_car, shapley_values
+from src.explain import GROUPS, bar, explain_car, overall_effects, shapley_values
 
 BACKGROUND = pd.DataFrame({"a": [0.0, 2.0, 4.0], "b": [1.0, 1.0, 4.0], "c": [5.0, 5.0, 5.0]})
 CAR = pd.Series({"a": 10.0, "b": 3.0, "c": 5.0})
@@ -53,11 +53,14 @@ class Wrapper:
     regressor_ = LogRegressor()
 
 
+COLUMNS = ["make", "model", "trim", "body", "drivetrain", "fuel", "age", "mileage"]
+BACKGROUND_CARS = pd.DataFrame([["Toyota", "RAV4", "XLE", "SUV", "AWD/4WD", "Gas", 2, 20_000],
+                                ["Honda", "Civic", None, "Sedan", "FWD", "Gas", 4, 40_000]],
+                               columns=COLUMNS)
+
+
 def test_explain_car_reports_percent_changes_biggest_first():
-    columns = ["make", "model", "trim", "body", "drivetrain", "fuel", "age", "mileage"]
-    background = pd.DataFrame([["Toyota", "RAV4", "XLE", "SUV", "AWD/4WD", "Gas", 2, 20_000],
-                               ["Honda", "Civic", None, "Sedan", "FWD", "Gas", 4, 40_000]],
-                              columns=columns)
+    columns, background = COLUMNS, BACKGROUND_CARS
     car = dict(zip(columns, ["Porsche", "911", None, "Coupe", "RWD", "Gas", 13, 50_000]))
     bundle = {"model": Wrapper(), "known_models": {"Porsche 911"}, "known_trims": set()}
     table = explain_car(bundle, car, background)
@@ -73,3 +76,21 @@ def test_explain_car_reports_percent_changes_biggest_first():
 def test_bar_points_left_for_a_drop_and_right_for_a_rise():
     assert bar(-0.5, 0.5, width=4) == "####|    "
     assert bar(0.25, 0.5, width=4) == "    |##  "
+
+
+def test_rare_models_and_trims_are_labeled_as_the_model_sees_them():
+    car = dict(zip(COLUMNS, ["Porsche", "911", "Carrera", "Coupe", "RWD", "Gas", 3, 30_000]))
+    bundle = {"model": Wrapper(), "known_models": {"Toyota RAV4"}, "known_trims": {"XLE"}}
+    shown = explain_car(bundle, car, BACKGROUND_CARS).set_index("group")["value"]
+    assert shown["Make and model"] == "Porsche (rare model)"
+    assert shown["Trim"] == "Other (rare trim)"
+
+
+def test_overall_effects_average_the_size_of_drops_and_rises():
+    # Age is the only thing that matters: ages 2 and 4 sit 0.1 above and below the
+    # average log value, so their effects are +10.5% and -9.5%, averaging 10%.
+    bundle = {"model": Wrapper(), "known_models": set(), "known_trims": set()}
+    effects = overall_effects(bundle, BACKGROUND_CARS, cars=2, background_size=2)
+    assert effects.index[0] == "Age"
+    assert effects["Age"] == pytest.approx((np.expm1(0.1) - np.expm1(-0.1)) / 2)
+    assert effects["Mileage"] == pytest.approx(0)
