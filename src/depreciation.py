@@ -218,6 +218,7 @@ def parse_car(listings: pd.DataFrame, text: str) -> tuple[str, str, str | None, 
         raise ValueError(f'"{text}" needs a make and a model, e.g. "Toyota RAV4"')
     names = listings[["make", "model"]].drop_duplicates()
     makes = set(names["make"].str.lower())
+    trim_error = None
     for i in range(1, len(words)):
         make_text = " ".join(words[:i])
         if make_text.lower() not in makes:
@@ -230,7 +231,13 @@ def parse_car(listings: pd.DataFrame, text: str) -> tuple[str, str, str | None, 
                 continue
             if not trim_text:
                 return make, model, None, False
-            return make, model, find_trim(listings, make, model, trim_text), True
+            try:
+                return make, model, find_trim(listings, make, model, trim_text), True
+            except ValueError as error:
+                # "Elantra N" + trim "Line" fails, but "Elantra" + trim "N Line" may not.
+                trim_error = trim_error or error
+    if trim_error:
+        raise trim_error
     # Nothing matched: let find_model explain, using the first word as the make.
     find_model(listings, words[0], " ".join(words[1:]))
     raise ValueError(f"No listings for {text}.")  # pragma: no cover (find_model raises)
