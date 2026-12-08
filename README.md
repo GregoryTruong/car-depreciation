@@ -66,6 +66,44 @@ Design choices:
 - **Smoothed curves:** each model's predictions are fit with a constant-percentage
   decline, so random bumps don't decide the sweet spot.
 
+### Model showdown: why gradient boosting?
+
+Six kinds of model competed on the same cars (`python -m src.showdown`). Each one's
+settings were tuned with 5-fold cross-validation on 80% of the cars, then every tuned
+model was scored once on the other 20%, which no tuning step ever saw. Gradient boosting
+got the most tuning tries (20), the neural network 12, and the others 8.
+
+| Model | CV error | Test error | Median error | R² | Rising curves* |
+|---|---|---|---|---|---|
+| Neural network | **$2,286** | **$2,256** | **4.8%** | **0.944** | 0% |
+| Gradient boosting (tuned) | $2,597 | $2,348 | 5.0% | 0.937 | 0%, guaranteed |
+| Nearest neighbors | $2,934 | $2,696 | 5.4% | 0.927 | 60% |
+| Linear regression | $3,501 | $3,432 | 7.8% | 0.885 | 0% |
+| Random forest | $4,325 | $4,080 | 9.1% | 0.851 | 57% |
+| Median guess | $13,599 | $13,862 | 38.4% | -0.05 | |
+
+_*Share of 300 test cars whose estimate goes up somewhere as the car ages from 0 to 15
+years, with typical mileage added each year._
+
+![Model showdown](reports/figures/model_showdown.png)
+
+What it shows:
+- **A small neural network is the most accurate.** It beat gradient boosting in all 5
+  cross-validation folds, by about $310 a car (12%) on average. On the final test cars
+  the gap was only $90, so the test number flatters gradient boosting.
+- **Tuning helped gradient boosting.** On the same test cars it went from $2,530 with the
+  settings the project uses now to $2,348.
+- **Accuracy isn't everything here.** Nearest neighbors and the random forest make about
+  6 in 10 cars "gain value" at some age, which would break the depreciation curves.
+  Gradient boosting can be *forced* never to do that (the monotonic constraints below).
+  The neural network didn't do it on the cars checked, but nothing guarantees it.
+- **The random forest came last**, behind plain linear regression. A likely reason is
+  that the 250 car model names reach it as arbitrary numbers, so its trees can't easily
+  group similar models. I didn't tune it further.
+
+The project keeps gradient boosting for now: the neural network is more accurate, but
+gradient boosting is the one that can promise a car never gains value as it ages.
+
 **What matters most** (how much accuracy drops when a column is shuffled): the specific
 model matters most, then age and mileage, then trim, with make, drivetrain, fuel and body
 much smaller.
@@ -231,6 +269,7 @@ python -m src.download   # 1. get the data (~29 MB)
 python -m src.clean      # 2. clean and standardize it
 python -m src.train      # 3. train the model, print accuracy
 python -m src.analyze    # 4. depreciation analysis, charts, findings.md
+python -m src.showdown   # optional: 6 models compared with cross-validation (~4 min)
 pytest                   # tests
 ```
 
@@ -248,6 +287,7 @@ src/
   predict.py       Command-line tool for one car
   compare.py       Command-line tool for two cars side by side
   explain.py       Shapley values: why one car is worth what it's worth
+  showdown.py      Six model types tuned and compared with cross-validation
 tests/             Tests for the cleaning rules and depreciation math
 reports/           Charts, findings and accuracy metrics (generated)
 ```
