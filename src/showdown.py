@@ -9,7 +9,8 @@ Six kinds of model try to predict the same used-car prices:
   6. Gradient boosting   the model the rest of the project uses
 
 To keep it fair:
-  - All of them see the same inputs and the same 80% of cars, and all predict log(price).
+  - All of them see the same inputs and the same 80% of cars. All but the median guess
+    predict log(price).
   - Each model's settings are tuned with 5-fold cross-validation on those 80%: the cars
     are split into 5 parts, it trains on 4 and is scored on the 5th, five times over.
   - The last 20% of cars stays locked away until the end. Every tuned model is scored
@@ -151,12 +152,13 @@ def rising_curves(model, cars: pd.DataFrame, max_age: int = 15,
                   miles_per_year: float = CURVE_MILES_PER_YEAR) -> float:
     """Share of cars whose predicted value goes UP somewhere between age 0 and max_age.
 
-    Each car is aged one year at a time (with typical mileage for each age). A good
+    Each car is aged one year at a time, with typical mileage added each year (so age
+    and mileage rise together; neither is checked on its own). A good
     depreciation model should give 0: older and more driven never means worth more.
     A rise of under $1 is ignored, since that's just rounding.
     """
     ages = np.arange(max_age + 1)
-    rows = cars.loc[cars.index.repeat(len(ages))].reset_index(drop=True)
+    rows = cars.iloc[np.repeat(np.arange(len(cars)), len(ages))].reset_index(drop=True)
     rows["age"] = np.tile(ages, len(cars))
     rows["mileage"] = rows["age"] * miles_per_year
     values = np.asarray(model.predict(rows)).reshape(len(cars), len(ages))

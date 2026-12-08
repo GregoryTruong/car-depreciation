@@ -70,35 +70,39 @@ Design choices:
 
 Six kinds of model competed on the same cars (`python -m src.showdown`). Each one's
 settings were tuned with 5-fold cross-validation on 80% of the cars, then every tuned
-model was scored once on the other 20%, which no tuning step ever saw.
+model was scored once on the other 20%, which no tuning step ever saw. Gradient boosting
+got the most tuning tries (20), the neural network 12, and the others 8.
 
-| Model | Avg error | Median error | R² | Value rises with age somewhere |
-|---|---|---|---|---|
-| Neural network | **$2,256** | **4.8%** | **0.944** | 0% of cars |
-| Gradient boosting (tuned) | $2,348 | 5.0% | 0.937 | 0%, guaranteed |
-| Nearest neighbors | $2,696 | 5.4% | 0.927 | 60% |
-| Linear regression | $3,432 | 7.8% | 0.885 | 0% |
-| Random forest | $4,080 | 9.1% | 0.851 | 57% |
-| Median guess | $13,862 | 38.4% | -0.05 | |
+| Model | CV error | Test error | Median error | R² | Rising curves* |
+|---|---|---|---|---|---|
+| Neural network | **$2,286** | **$2,256** | **4.8%** | **0.944** | 0% |
+| Gradient boosting (tuned) | $2,597 | $2,348 | 5.0% | 0.937 | 0%, guaranteed |
+| Nearest neighbors | $2,934 | $2,696 | 5.4% | 0.927 | 60% |
+| Linear regression | $3,501 | $3,432 | 7.8% | 0.885 | 0% |
+| Random forest | $4,325 | $4,080 | 9.1% | 0.851 | 57% |
+| Median guess | $13,599 | $13,862 | 38.4% | -0.05 | |
+
+_*Share of 300 test cars whose estimate goes up somewhere as the car ages from 0 to 15
+years, with typical mileage added each year._
 
 ![Model showdown](reports/figures/model_showdown.png)
 
 What it shows:
-- **A small neural network edged out gradient boosting**, by about $90 a car (4%). That's
-  close enough that a different random split could flip it.
-- **Tuning gradient boosting's settings was worth $180 a car** over the settings the
-  project uses now ($2,530). The winning settings grow bigger trees, each looking at
-  half the inputs.
-- **Accuracy isn't the whole story.** Nearest neighbors and random forests make 6 in 10
-  cars "gain value" somewhere as they age, which would wreck the depreciation curves.
+- **A small neural network is the most accurate.** It beat gradient boosting in all 5
+  cross-validation folds, by about $310 a car (12%) on average. On the final test cars
+  the gap was only $90, so the test number flatters gradient boosting.
+- **Tuning helped gradient boosting.** On the same test cars it went from $2,530 with the
+  settings the project uses now to $2,348.
+- **Accuracy isn't everything here.** Nearest neighbors and the random forest make about
+  6 in 10 cars "gain value" at some age, which would break the depreciation curves.
   Gradient boosting can be *forced* never to do that (the monotonic constraints below).
-  The neural network happened not to on the cars checked, but nothing guarantees it.
-- **The random forest came last**, behind plain linear regression. Coding the car models
-  as yes/no columns instead of numbers didn't help much in a quick test ($3,960). Each
-  deep tree in a forest is built on its own, while boosting builds each tree to fix the
-  last one's mistakes, which suits data where small details like trim move the price.
+  The neural network didn't do it on the cars checked, but nothing guarantees it.
+- **The random forest came last**, behind plain linear regression. A likely reason is
+  that the 250 car model names reach it as arbitrary numbers, so its trees can't easily
+  group similar models. I didn't tune it further.
 
-So the project keeps gradient boosting: nearly as accurate, and its curves can only go down.
+The project keeps gradient boosting for now: the neural network is more accurate, but
+gradient boosting is the one that can promise a car never gains value as it ages.
 
 **What matters most** (how much accuracy drops when a column is shuffled): the specific
 model matters most, then age and mileage, then trim, with make, drivetrain, fuel and body
