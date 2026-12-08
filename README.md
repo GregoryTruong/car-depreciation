@@ -66,6 +66,40 @@ Design choices:
 - **Smoothed curves:** each model's predictions are fit with a constant-percentage
   decline, so random bumps don't decide the sweet spot.
 
+### Model showdown: why gradient boosting?
+
+Six kinds of model competed on the same cars (`python -m src.showdown`). Each one's
+settings were tuned with 5-fold cross-validation on 80% of the cars, then every tuned
+model was scored once on the other 20%, which no tuning step ever saw.
+
+| Model | Avg error | Median error | R² | Value rises with age somewhere |
+|---|---|---|---|---|
+| Neural network | **$2,256** | **4.8%** | **0.944** | 0% of cars |
+| Gradient boosting (tuned) | $2,348 | 5.0% | 0.937 | 0%, guaranteed |
+| Nearest neighbors | $2,696 | 5.4% | 0.927 | 60% |
+| Linear regression | $3,432 | 7.8% | 0.885 | 0% |
+| Random forest | $4,080 | 9.1% | 0.851 | 57% |
+| Median guess | $13,862 | 38.4% | -0.05 | |
+
+![Model showdown](reports/figures/model_showdown.png)
+
+What it shows:
+- **A small neural network edged out gradient boosting**, by about $90 a car (4%). That's
+  close enough that a different random split could flip it.
+- **Tuning gradient boosting's settings was worth $180 a car** over the settings the
+  project uses now ($2,530). The winning settings grow bigger trees, each looking at
+  half the inputs.
+- **Accuracy isn't the whole story.** Nearest neighbors and random forests make 6 in 10
+  cars "gain value" somewhere as they age, which would wreck the depreciation curves.
+  Gradient boosting can be *forced* never to do that (the monotonic constraints below).
+  The neural network happened not to on the cars checked, but nothing guarantees it.
+- **The random forest came last**, behind plain linear regression. Coding the car models
+  as yes/no columns instead of numbers didn't help much in a quick test ($3,960). Each
+  deep tree in a forest is built on its own, while boosting builds each tree to fix the
+  last one's mistakes, which suits data where small details like trim move the price.
+
+So the project keeps gradient boosting: nearly as accurate, and its curves can only go down.
+
 **What matters most** (how much accuracy drops when a column is shuffled): the specific
 model matters most, then age and mileage, then trim, with make, drivetrain, fuel and body
 much smaller.
@@ -231,6 +265,7 @@ python -m src.download   # 1. get the data (~29 MB)
 python -m src.clean      # 2. clean and standardize it
 python -m src.train      # 3. train the model, print accuracy
 python -m src.analyze    # 4. depreciation analysis, charts, findings.md
+python -m src.showdown   # optional: 6 models compared with cross-validation (~4 min)
 pytest                   # tests
 ```
 
@@ -248,6 +283,7 @@ src/
   predict.py       Command-line tool for one car
   compare.py       Command-line tool for two cars side by side
   explain.py       Shapley values: why one car is worth what it's worth
+  showdown.py      Six model types tuned and compared with cross-validation
 tests/             Tests for the cleaning rules and depreciation math
 reports/           Charts, findings and accuracy metrics (generated)
 ```

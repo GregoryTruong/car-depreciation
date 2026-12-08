@@ -1,0 +1,89 @@
+[
+  {
+    "model": "Neural network",
+    "cv_error_dollars": 2286,
+    "cv_error_spread_dollars": 80,
+    "settings": {
+      "alpha": 0.021368329072358756,
+      "batch_size": 200,
+      "hidden_layer_sizes": [
+        128
+      ],
+      "learning_rate_init": 0.00045598044903929434
+    },
+    "test_error_dollars": 2256,
+    "test_median_error_percent": 4.8,
+    "test_r2": 0.944,
+    "rising_curves_percent": 0.0,
+    "seconds": 142
+  },
+  {
+    "model": "Gradient boosting",
+    "cv_error_dollars": 2597,
+    "cv_error_spread_dollars": 57,
+    "settings": {
+      "l2_regularization": 0.002259279742015696,
+      "learning_rate": 0.034003508264422166,
+      "max_features": 0.5,
+      "max_leaf_nodes": 76,
+      "min_samples_leaf": 23
+    },
+    "test_error_dollars": 2348,
+    "test_median_error_percent": 5.0,
+    "test_r2": 0.937,
+    "rising_curves_percent": 0.0,
+    "seconds": 30
+  },
+  {
+    "model": "Nearest neighbors",
+    "cv_error_dollars": 2934,
+    "cv_error_spread_dollars": 91,
+    "settings": {
+      "n_neighbors": 9,
+      "weights": "distance"
+    },
+    "test_error_dollars": 2696,
+    "test_median_error_percent": 5.4,
+    "test_r2": 0.927,
+    "rising_curves_percent": 60.3,
+    "seconds": 6
+  },
+  {
+    "model": "Linear regression",
+    "cv_error_dollars": 3501,
+    "cv_error_spread_dollars": 65,
+    "settings": {
+      "alpha": 0.034873515599526915
+    },
+    "test_error_dollars": 3432,
+    "test_median_error_percent": 7.8,
+    "test_r2": 0.885,
+    "rising_curves_percent": 0.0,
+    "seconds": 1
+  },
+  {
+    "model": "Random forest",
+    "cv_error_dollars": 4325,
+    "cv_error_spread_dollars": 104,
+    "settings": {
+      "max_features": 0.8,
+      "min_samples_leaf": 3
+    },
+    "test_error_dollars": 4080,
+    "test_median_error_percent": 9.1,
+    "test_r2": 0.851,
+    "rising_curves_percent": 57.3,
+    "seconds": 25
+  },
+  {
+    "model": "Median guess",
+    "cv_error_dollars": 13599,
+    "cv_error_spread_dollars": 130,
+    "settings": {},
+    "test_error_dollars": 13862,
+    "test_median_error_percent": 38.4,
+    "test_r2": -0.05,
+    "rising_curves_percent": 0.0,
+    "seconds": 1
+  }
+]
