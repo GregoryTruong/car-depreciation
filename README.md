@@ -1,6 +1,6 @@
 # Car Depreciation Analyzer
 
-[![tests](https://github.com/GregoryTruong/car-depreciation/actions/workflows/tests.yml/badge.svg)](https://github.com/GregoryTruong/car-depreciation/actions/workflows/tests.yml)
+[![tests](https://github.com/gregorytruong/car-depreciation/actions/workflows/tests.yml/badge.svg)](https://github.com/gregorytruong/car-depreciation/actions/workflows/tests.yml)
 
 **When is the smartest time to buy a used car?**
 
